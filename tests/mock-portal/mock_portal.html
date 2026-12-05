@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>BLS Mock Visa Appointment Portal (Testing Environment)</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f1f5f9;
+      color: #1e293b;
+    }
+    header {
+      background: #1e3a8a;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .test-banner {
+      background: #fef08a;
+      color: #854d0e;
+      padding: 8px 24px;
+      font-size: 13px;
+      font-weight: bold;
+      border-bottom: 1px solid #fde047;
+    }
+    .container {
+      max-width: 900px;
+      margin: 24px auto;
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+    }
+    .sim-bar {
+      background: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .sim-bar button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .sim-bar button:hover { background: #2563eb; }
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    .calendar-wrapper {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .cal-cell {
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      cursor: not-allowed;
+      background: #f8fafc;
+      color: #94a3b8;
+    }
+    .cal-cell.available {
+      background: #dcfce7;
+      color: #166534;
+      font-weight: bold;
+      border-color: #86efac;
+      cursor: pointer;
+    }
+    .cal-cell.available:hover {
+      background: #bbf7d0;
+    }
+    .cal-cell.selected {
+      background: #22c55e !important;
+      color: white !important;
+    }
+    .time-slots {
+      margin-top: 16px;
+      display: flex;
+      gap: 12px;
+    }
+    .time-slot-btn {
+      padding: 8px 16px;
+      border: 1px solid #3b82f6;
+      background: #eff6ff;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .challenge-box {
+      display: none;
+      background: #fffbeb;
+      border: 2px dashed #f59e0b;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .success-box {
+      display: none;
+      background: #ecfdf5;
+      border: 2px solid #10b981;
+      padding: 20px;
+      border-radius: 8px;
+      margin: 20px 0;
+      text-align: center;
+    }
+    .alert-danger {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 12px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>Official Visa Appointment System (Mock Simulation)</h2>
+    <span>Secure Portal</span>
+  </header>
+  <div class="test-banner">
+    🧪 TEST ENVIRONMENT: Use the controls below to trigger scenarios (Slot open, CAPTCHA challenge, Rate limit).
+  </div>
+
+  <div class="container">
+    <!-- Test Simulation Controls -->
+    <div class="sim-bar">
+      <strong>Simulate Scenario:</strong>
+      <button onclick="simulateSlotsAvailable()">✅ Enable Open Slots</button>
+      <button onclick="simulateNoSlots()">❌ No Slots Available</button>
+      <button onclick="simulateSlotDisappeared()" style="background: #e11d48; color: white;">💨 Slot Disappears</button>
+      <button onclick="simulateVerification()">⚠️ Trigger OTP/CAPTCHA</button>
+      <button onclick="simulateRateLimit()">🚫 Trigger Rate Limit 429</button>
+      <button onclick="simulateSessionExpired()">⏳ Trigger Session Timeout</button>
+      <button id="btnResetMock" onclick="resetMockPortal()" style="background: #475569;">↺ Reset Page</button>
+    </div>
+
+    <div id="rateLimitAlert" class="alert-danger" style="display: none;">
+      HTTP 429 Too Many Requests — Rate limit exceeded. Please back off.
+    </div>
+
+    <div id="sessionExpiredMsg" class="alert-danger" style="display: none;">
+      Session Expired. Please log in again.
+    </div>
+
+    <!-- Verification / OTP Challenge Box -->
+    <div id="otpChallengeBox" class="challenge-box">
+      <h3>⚠️ Identity Verification Required</h3>
+      <p>Enter the 6-digit OTP sent to your registered mobile/email:</p>
+      <div style="display: flex; justify-content: center; gap: 8px; margin: 12px 0;">
+        <input type="text" id="emailOtp" placeholder="Enter OTP (e.g. 123456)" style="width: 200px; text-align: center;">
+        <button onclick="solveVerification()" style="padding: 8px 16px; background: #16a34a; color: white; border: none; border-radius: 4px; cursor: pointer;">Verify & Continue</button>
+      </div>
+    </div>
+
+    <!-- Appointment Step 1: Filters (BLS Spain 4-Step Structure) -->
+    <div class="form-group">
+      <label for="centre">Location</label>
+      <select id="centre" name="centre">
+        <option value="">-- Select Location --</option>
+        <option value="Karachi">Karachi</option>
+        <option value="Islamabad">Islamabad</option>
+        <option value="Lahore">Lahore</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="category">Visa Type</label>
+      <select id="category" name="category">
+        <option value="">-- Select Visa Type --</option>
+        <option value="Schengen Visa/short-term">Schengen Visa/short-term</option>
+        <option value="National Visa/Long-term Visa">National Visa/Long-term Visa</option>
+        <option value="Tourist">Tourist / Short Stay</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="subCategory">Visa Sub Type</label>
+      <select id="subCategory" name="subCategory">
+        <option value="">-- Select Visa Sub Type --</option>
+        <option value="tourist visa">tourist visa</option>
+        <option value="work permit visa">work permit visa</option>
+        <option value="business visa">business visa</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="AppointmentType">Category</label>
+      <select id="AppointmentType" name="appointment_type">
+        <option value="Normal">Normal</option>
+        <option value="Premium">Premium</option>
+        <option value="Prime Time">Prime Time</option>
+      </select>
+    </div>
+
+    <button id="btnCheckAvailability" class="btn-check-availability" style="background: #1e3a8a; color: white; padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer;">
+      Check Appointment Availability
+    </button>
+
+    <!-- Calendar Section -->
+    <div id="calendarSection" class="calendar-wrapper" style="margin-top: 24px;">
+      <div class="cal-header">
+        <button id="calPrevBtn" class="cal-prev-btn" onclick="prevMonth()">◀ Prev</button>
+        <h3 id="calMonthTitle" class="cal-header-title">October 2026</h3>
+        <button id="calNextBtn" class="cal-next-btn" onclick="nextMonth()">Next ▶</button>
+      </div>
+      <div class="cal-grid" id="calendarGrid">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="time-slots" id="timeSlotsContainer" style="display: none;">
+        <strong>Select Time Slot:</strong>
+        <label><input type="radio" name="timeSlot" value="09:00 AM" class="time-slot-btn"> 09:00 AM</label>
+        <label><input type="radio" name="timeSlot" value="11:30 AM" class="time-slot-btn"> 11:30 AM</label>
+        <label><input type="radio" name="timeSlot" value="02:00 PM" class="time-slot-btn"> 02:00 PM</label>
+        <button id="btnConfirmSlot" style="margin-left: 20px; background: #16a34a; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer;">Confirm Slot</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Applicant Form -->
+    <div id="applicantFormSection" style="margin-top: 24px; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+      <h3>Applicant Details</h3>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" id="firstName" name="first_name">
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" id="lastName" name="last_name">
+        </div>
+        <div class="form-group">
+          <label>Passport Number</label>
+          <input type="text" id="passport" name="passport_number">
+        </div>
+        <div class="form-group">
+          <label>Date of Birth</label>
+          <input type="date" id="dob" name="dob">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="email" name="email">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="phone" name="phone">
+        </div>
+      </div>
+      <button id="btnSaveApplicant" onclick="proceedToPayment()" style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer;">
+        Proceed to Review & Payment
+      </button>
+    </div>
+
+    <!-- Step 3: Payment Section -->
+    <div id="paymentContainer" class="challenge-box" style="margin-top: 24px;">
+      <h3>💳 Official Payment Gateway</h3>
+      <p>Total Fee: <strong>$85.00 USD</strong></p>
+      <p style="font-size: 12px; color: #64748b;">(Bot must never auto-submit credit card details)</p>
+      <button onclick="completeBooking()" style="background: #16a34a; color: white; padding: 12px 24px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">
+        Authorize & Complete Payment
+      </button>
+    </div>
+
+    <!-- Step 4: Booking Confirmation -->
+    <div id="confirmationCard" class="success-box">
+      <h2>🎉 Appointment Confirmed!</h2>
+      <p>Booking ID: <strong id="bookingReference">BLS-2026-APP-98421</strong></p>
+      <p>Please print your confirmation receipt.</p>
+    </div>
+  </div>
+
+  <script>
+    let currentMonthIdx = 9; // Oct
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let slotsOpen = true;
+    let bookedSlots = [];
+
+    function renderCalendar() {
+      document.getElementById('calMonthTitle').innerText = `${months[currentMonthIdx]} 2026`;
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      for (let day = 1; day <= 30; day++) {
+        const cell = document.createElement('div');
+        cell.className = 'cal-cell';
+        const dateStr = `2026-${String(currentMonthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        cell.setAttribute('data-date', dateStr);
+        cell.innerText = day;
+
+        // Days 14, 22, and 28 available if slotsOpen is true and not already booked
+        if (slotsOpen && (day === 14 || day === 22 || day === 28) && !bookedSlots.includes(dateStr)) {
+          cell.classList.add('available');
+          cell.setAttribute('data-date-available', 'true');
+          cell.onclick = () => {
+            document.querySelectorAll('.cal-cell').forEach(c => c.classList.remove('selected'));
+            cell.classList.add('selected');
+            document.getElementById('timeSlotsContainer').style.display = 'flex';
+          };
+        } else {
+          cell.classList.add('disabled');
+          if (bookedSlots.includes(dateStr)) {
+            cell.style.background = '#e2e8f0';
+            cell.style.color = '#94a3b8';
+            cell.title = 'Already Booked';
+          }
+        }
+        grid.appendChild(cell);
+      }
+    }
+
+    function nextMonth() {
+      if (currentMonthIdx < 11) {
+        currentMonthIdx++;
+        renderCalendar();
+      }
+    }
+
+    function prevMonth() {
+      if (currentMonthIdx > 0) {
+        currentMonthIdx--;
+        renderCalendar();
+      }
+    }
+
+    function simulateSlotsAvailable() {
+      slotsOpen = true;
+      document.getElementById('rateLimitAlert').style.display = 'none';
+      document.getElementById('sessionExpiredMsg').style.display = 'none';
+      document.getElementById('otpChallengeBox').style.display = 'none';
+      renderCalendar();
+    }
+
+    function simulateNoSlots() {
+      slotsOpen = false;
+      renderCalendar();
+    }
+
+    function simulateVerification() {
+      document.getElementById('otpChallengeBox').style.display = 'block';
+      document.getElementById('otpChallengeBox').scrollIntoView();
+    }
+
+    function solveVerification() {
+      document.getElementById('otpChallengeBox').style.display = 'none';
+      alert('Verification solved! You can now click Resume on the bot.');
+    }
+
+    function simulateRateLimit() {
+      document.getElementById('rateLimitAlert').style.display = 'block';
+    }
+
+    function simulateSessionExpired() {
+      document.getElementById('sessionExpiredMsg').style.display = 'block';
+    }
+
+    function proceedToPayment() {
+      const existingAlert = document.getElementById('formValidationAlert');
+      if (existingAlert) existingAlert.style.display = 'none';
+
+      const errors = [];
+      const fn = document.getElementById('firstName').value.trim();
+      const ln = document.getElementById('lastName').value.trim();
+      const pass = document.getElementById('passport').value.trim();
+      const dob = document.getElementById('dob').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const selectedCell = document.querySelector('.cal-cell.selected');
+      const selectedTime = document.querySelector('input[name="timeSlot"]:checked');
+
+      if (!selectedCell) errors.push('Appointment date must be selected.');
+      if (!selectedTime) errors.push('Appointment time slot must be selected.');
+      if (!fn) errors.push('First Name cannot be empty.');
+      if (!ln) errors.push('Last Name cannot be empty.');
+      if (!pass || pass.length < 5) errors.push('Valid Passport Number (min 5 chars) is required.');
+      if (!dob) errors.push('Date of Birth cannot be empty.');
+      if (!email || !email.includes('@')) errors.push('Valid Email Address is required.');
+      if (!phone || phone.length < 7) errors.push('Valid Phone Number is required.');
+
+      if (errors.length > 0) {
+        let alertBox = document.getElementById('formValidationAlert');
+        if (!alertBox) {
+          alertBox = document.createElement('div');
+          alertBox.id = 'formValidationAlert';
+          alertBox.className = 'alert-danger';
+          const formSec = document.getElementById('applicantFormSection');
+          formSec.insertBefore(alertBox, formSec.firstChild);
+        }
+        alertBox.innerHTML = `
+          <strong>🚫 Validation Gateway — Cannot Proceed to Payment:</strong>
+          <p style="margin: 4px 0 6px 0; font-size: 12px;">Required applicant or appointment fields are empty or invalid:</p>
+          <ul style="margin: 0; padding-left: 20px; font-size: 12px;">
+            ${errors.map(e => `<li>${e}</li>`).join('')}
+          </ul>
+        `;
+        alertBox.style.display = 'block';
+        alertBox.scrollIntoView({ behavior: 'smooth' });
+        return false;
+      }
+
+      document.getElementById('paymentContainer').style.display = 'block';
+      document.getElementById('paymentContainer').scrollIntoView({ behavior: 'smooth' });
+      return true;
+    }
+
+    function completeBooking() {
+      document.getElementById('paymentContainer').style.display = 'none';
+      document.getElementById('confirmationCard').style.display = 'block';
+      document.getElementById('confirmationCard').scrollIntoView();
+
+      // Disable the booked slot so it cannot be double-booked
+      const selectedCell = document.querySelector('.cal-cell.selected');
+      if (selectedCell) {
+        const dateStr = selectedCell.getAttribute('data-date');
+        if (dateStr && !bookedSlots.includes(dateStr)) {
+          bookedSlots.push(dateStr);
+        }
+        selectedCell.classList.remove('available', 'selected');
+        selectedCell.classList.add('disabled');
+        selectedCell.removeAttribute('data-date-available');
+        selectedCell.style.background = '#e2e8f0';
+        selectedCell.style.color = '#94a3b8';
+        selectedCell.style.cursor = 'not-allowed';
+      }
+    }
+
+    function simulateSlotDisappeared() {
+      const selectedCell = document.querySelector('.cal-cell.selected') || document.querySelector('.cal-cell.available');
+      if (selectedCell) {
+        selectedCell.classList.remove('available', 'selected');
+        selectedCell.classList.add('disabled');
+        selectedCell.setAttribute('data-date-available', 'false');
+        selectedCell.style.background = '#fee2e2';
+        selectedCell.style.color = '#dc2626';
+        selectedCell.style.cursor = 'not-allowed';
+        document.getElementById('timeSlotsContainer').style.display = 'none';
+      }
+    }
+
+    function resetMockPortal() {
+      document.getElementById('paymentContainer').style.display = 'none';
+      document.getElementById('confirmationCard').style.display = 'none';
+      document.getElementById('rateLimitAlert').style.display = 'none';
+      document.getElementById('sessionExpiredMsg').style.display = 'none';
+      document.getElementById('otpChallengeBox').style.display = 'none';
+      document.getElementById('timeSlotsContainer').style.display = 'none';
+      const valAlert = document.getElementById('formValidationAlert');
+      if (valAlert) valAlert.remove();
+
+      // Clear form inputs
+      document.getElementById('firstName').value = '';
+      document.getElementById('lastName').value = '';
+      document.getElementById('passport').value = '';
+      document.getElementById('dob').value = '';
+      document.getElementById('email').value = '';
+      document.getElementById('phone').value = '';
+
+      slotsOpen = true;
+      renderCalendar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('btnCheckAvailability').addEventListener('click', () => {
+      renderCalendar();
+      document.getElementById('calendarSection').style.display = 'block';
+      document.getElementById('calendarSection').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    renderCalendar();
+  </script>
+</body>
+</html>
