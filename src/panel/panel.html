@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visa Appointment Assistant</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon">🛂</span>
+        <div class="brand-text">
+          <h1>Visa Assistant</h1>
+          <span class="brand-subtitle">BLS Workflow Engine v2.0</span>
+        </div>
+      </div>
+      <div class="header-badges">
+        <span id="globalStateBadge" class="badge badge-idle">Idle</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" data-tab="tab-dashboard">Dashboard</button>
+      <button class="tab-btn" data-tab="tab-profiles">Profiles (<span id="profileCountBadge">0</span>)</button>
+      <button class="tab-btn" data-tab="tab-settings">Settings</button>
+      <button class="tab-btn" data-tab="tab-logs">Audit Logs</button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="tab-content">
+      <!-- 1. DASHBOARD TAB -->
+      <section id="tab-dashboard" class="tab-pane active">
+        <!-- Live Workflow Stepper -->
+        <div class="card stepper-card">
+          <div class="card-header">
+            <h3>Workflow Progress</h3>
+            <span id="stepperAccountName" class="text-muted">No account running</span>
+          </div>
+          <div class="stepper-horizontal" id="workflowStepper">
+            <div class="step-item active" data-step="INIT">
+              <div class="step-circle">1</div>
+              <div class="step-label">Profile</div>
+            </div>
+            <div class="step-item" data-step="CONFIG">
+              <div class="step-circle">2</div>
+              <div class="step-label">Params</div>
+            </div>
+            <div class="step-item" data-step="AVAILABILITY">
+              <div class="step-circle">3</div>
+              <div class="step-label">Check</div>
+            </div>
+            <div class="step-item" data-step="CALENDAR">
+              <div class="step-circle">4</div>
+              <div class="step-label">Calendar</div>
+            </div>
+            <div class="step-item" data-step="VERIFICATION">
+              <div class="step-circle">5</div>
+              <div class="step-label">Verify</div>
+            </div>
+            <div class="step-item" data-step="DETAILS">
+              <div class="step-circle">6</div>
+              <div class="step-label">Details</div>
+            </div>
+            <div class="step-item" data-step="UPLOAD">
+              <div class="step-circle">7</div>
+              <div class="step-label">Docs</div>
+            </div>
+            <div class="step-item" data-step="PAYMENT">
+              <div class="step-circle">8</div>
+              <div class="step-label">Payment</div>
+            </div>
+            <div class="step-item" data-step="CONFIRMED">
+              <div class="step-circle">9</div>
+              <div class="step-label">Done</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Master Controls -->
+        <div class="card controls-card">
+          <div class="button-group primary-controls">
+            <button id="btnStart" class="btn btn-primary">▶ Start</button>
+            <button id="btnPause" class="btn btn-warning" disabled>⏸ Pause</button>
+            <button id="btnResume" class="btn btn-info" disabled>⏵ Resume</button>
+            <button id="btnStop" class="btn btn-danger" disabled>⏹ Stop</button>
+          </div>
+          <div class="button-group secondary-controls">
+            <button id="btnRetry" class="btn btn-outline" disabled>🔄 Safe Retry</button>
+            <button id="btnReset" class="btn btn-outline">↺ Reset State</button>
+            <button id="btnAutofillForm" class="btn btn-outline" title="Autofill active/open applicant form (including ManageApplicant popup)">📝 Autofill Form</button>
+            <button id="btnOpenPortal" class="btn btn-outline" title="Open official BLS Spain Pakistan Visa Portal">🌐 Portal</button>
+          </div>
+        </div>
+
+        <!-- Live Status Metrics -->
+        <div class="card metrics-card">
+          <div class="metrics-grid">
+            <div class="metric-item">
+              <span class="metric-label">Current Account</span>
+              <span id="metricAccount" class="metric-val">None</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Target Centre</span>
+              <span id="metricCentre" class="metric-val">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Selected Date & Time</span>
+              <span id="metricDate" class="metric-val">-</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Last Check</span>
+              <span id="metricLastCheck" class="metric-val">Never</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Elapsed Time</span>
+              <span id="metricElapsed" class="metric-val">00m 00s</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-label">Last Error / Code</span>
+              <span id="metricError" class="metric-val">None</span>
+            </div>
+            <div class="metric-item" style="grid-column: span 2;">
+              <span class="metric-label">Connected Tab</span>
+              <span id="metricTab" class="metric-val">Active Browser Tab</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Booking Confirmation Card (Hidden until confirmed) -->
+        <div id="confirmationSummaryCard" class="card" style="display: none; border-left: 4px solid var(--success);">
+          <div class="card-header">
+            <h3 style="color: var(--success);">🎉 Booking Confirmed</h3>
+            <div class="btn-cluster">
+              <button id="btnSaveConfirmation" class="btn btn-sm btn-outline">💾 Save Receipt</button>
+              <button id="btnPrintConfirmation" class="btn btn-sm btn-outline">🖨 Print</button>
+            </div>
+          </div>
+          <div id="confirmationSummaryBody" style="font-size: 12px; color: var(--text-main);"></div>
+        </div>
+
+        <!-- Slot Review Card -->
+        <div id="slotReviewCard" class="card slot-review-card" style="display: none; border-left: 4px solid var(--primary);">
+          <div class="card-header">
+            <h3 style="color: var(--primary);">📋 Selected Slot (Review)</h3>
+            <button id="btnPanelChangeSlot" class="btn btn-sm btn-outline">✏️ Change Slot</button>
+          </div>
+          <div style="font-size: 12px; display: flex; gap: 16px;">
+            <div>📅 <strong>Date:</strong> <span id="slotReviewDate" style="color: var(--success); font-weight: bold;">-</span></div>
+            <div>⏰ <strong>Time:</strong> <span id="slotReviewTime" style="color: var(--success); font-weight: bold;">-</span></div>
+          </div>
+        </div>
+
+        <!-- Verification / Alert Banner (Hidden by default) -->
+        <div id="verificationAlertBanner" class="alert-banner alert-warning" style="display: none;">
+          <div class="alert-icon">⚠️</div>
+          <div class="alert-content">
+            <strong id="alertTitle">Human Verification Required!</strong>
+            <p id="alertMessage">Please complete the OTP/CAPTCHA on the active visa page, then click Resume.</p>
+          </div>
+          <button id="btnBannerResume" class="btn btn-sm btn-primary">I've Solved It</button>
+        </div>
+
+        <!-- Active Queue Overview -->
+        <div class="card queue-card">
+          <div class="card-header">
+            <h3>Active Queue Status</h3>
+          </div>
+          <div id="queueList" class="queue-list">
+            <div class="empty-state">No accounts currently active or queued.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROFILES TAB -->
+      <section id="tab-profiles" class="tab-pane">
+        <div class="section-actions">
+          <h3>Applicant Profiles</h3>
+          <div class="btn-cluster">
+            <button id="btnExportProfiles" class="btn btn-sm btn-outline">Export</button>
+            <button id="btnImportProfiles" class="btn btn-sm btn-outline">Import</button>
+            <input type="file" id="importFileInput" accept=".json" style="display: none;">
+            <button id="btnOpenAddProfileModal" class="btn btn-sm btn-primary">+ Add Profile</button>
+          </div>
+        </div>
+
+        <div id="profilesContainer" class="profiles-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- 3. SETTINGS TAB -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="card settings-card">
+          <h3>Monitoring & Safety Settings</h3>
+          <form id="settingsForm">
+            <div class="form-group">
+              <label for="settingPollInterval">Poll Interval (Seconds)</label>
+              <input type="number" id="settingPollInterval" min="10" max="300" value="25">
+              <small class="field-hint">Compliant interval (25s+ recommended on appointment.thespainvisa.com to avoid HTTP 429).</small>
+            </div>
+
+            <div class="form-group">
+              <label for="settingBackoff">Rate-Limit Backoff (Seconds)</label>
+              <input type="number" id="settingBackoff" min="30" max="600" value="90">
+              <small class="field-hint">Cooldown duration when the portal issues rate-limit challenges.</small>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="settingEarliestDate" checked>
+                Select earliest available date automatically
+              </label>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="settingRequireManualPayment" checked>
+                Enforce manual review before payment submission (Recommended)
+              </label>
+            </div>
+
+            <div class="form-group checkbox-group">
+              <label>
+                <input type="checkbox" id="settingAlertSound" checked>
+                Play audible alert on Verification Required or Slot Detected
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 4. LOGS TAB -->
+      <section id="tab-logs" class="tab-pane">
+        <div class="section-actions">
+          <h3>Diagnostic Audit Logs</h3>
+          <button id="btnClearLogs" class="btn btn-sm btn-outline">Clear Logs</button>
+        </div>
+        <div id="logsContainer" class="logs-container">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Profile Edit/Create Modal -->
+    <div id="profileModal" class="modal" style="display: none;">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="modalTitle">Add Applicant Profile</h3>
+          <button id="btnCloseModal" class="btn-close">&times;</button>
+        </div>
+        <form id="profileForm" class="modal-body">
+          <input type="hidden" id="profileId">
+
+          <div class="form-section-title">Identity & Passport</div>
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Profile Label *</label>
+              <input type="text" id="profLabel" required placeholder="e.g. John Doe - Spain Tourist">
+            </div>
+            <div class="form-group col-6">
+              <label>Passport Number *</label>
+              <input type="text" id="profPassport" required placeholder="e.g. A12345678">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>First Name *</label>
+              <input type="text" id="profFirstName" required>
+            </div>
+            <div class="form-group col-6">
+              <label>Last Name *</label>
+              <input type="text" id="profLastName" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Date of Birth *</label>
+              <input type="date" id="profDob" required>
+            </div>
+            <div class="form-group col-6">
+              <label>Nationality *</label>
+              <input type="text" id="profNationality" required placeholder="e.g. Pakistani">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Email *</label>
+              <input type="email" id="profEmail" required placeholder="for portal notifications">
+            </div>
+            <div class="form-group col-6">
+              <label>Phone *</label>
+              <input type="tel" id="profPhone" required placeholder="0000000000">
+            </div>
+          </div>
+
+          <div class="form-section-title">BLS Member Form Details (ManageApplicant)</div>
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Relationship With Primary</label>
+              <input type="text" id="profRelationship" list="blsRelList" placeholder="e.g. Self, Spouse, Child">
+              <datalist id="blsRelList">
+                <option value="Self">
+                <option value="Spouse">
+                <option value="Child">
+                <option value="Parent">
+                <option value="Other">
+              </datalist>
+            </div>
+            <div class="form-group col-6">
+              <label>Surname At Birth</label>
+              <input type="text" id="profSurnameAtBirth" placeholder="e.g. Khan">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Place Of Birth</label>
+              <input type="text" id="profPlaceOfBirth" placeholder="e.g. Islamabad">
+            </div>
+            <div class="form-group col-6">
+              <label>Country Of Birth</label>
+              <input type="text" id="profCountryOfBirth" placeholder="e.g. Pakistan">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Nationality At Birth</label>
+              <input type="text" id="profNationalityAtBirth" placeholder="e.g. Pakistani">
+            </div>
+            <div class="form-group col-6">
+              <label>Gender</label>
+              <select id="profGender">
+                <option value="">-- Select --</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Marital Status</label>
+              <select id="profMaritalStatus">
+                <option value="">-- Select --</option>
+                <option value="Single">Single</option>
+                <option value="Married">Married</option>
+                <option value="Divorced">Divorced</option>
+                <option value="Widowed">Widowed</option>
+              </select>
+            </div>
+            <div class="form-group col-6">
+              <label>Passport Issue Place</label>
+              <input type="text" id="profPassportIssuePlace" placeholder="e.g. Pakistan">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Passport Issue Date</label>
+              <input type="date" id="profPassportIssueDate">
+            </div>
+            <div class="form-group col-6">
+              <label>Passport Expiry Date</label>
+              <input type="date" id="profPassportExpiryDate">
+            </div>
+          </div>
+
+          <details style="margin: 8px 0; border: 1px solid var(--border-color); border-radius: 6px; padding: 8px;">
+            <summary style="cursor: pointer; font-weight: 600; color: var(--primary); font-size: 12px;">+ Extended BLS Form Details (Passport, Address, Employer, Travel, Hotel & Cost)</summary>
+            <div style="margin-top: 8px;">
+              <div class="form-section-title">3. Passport & ID Extra</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>National Identity Number</label><input type="text" id="profNationalId" placeholder="e.g. TEST-NATIONAL-ID-001"></div>
+                <div class="form-group col-6"><label>Passport Type</label><input type="text" id="profPassportType" placeholder="e.g. Ordinary"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Issue Country</label><input type="text" id="profPassportIssueCountry" placeholder="e.g. Pakistan"></div>
+                <div class="form-group col-6"><label>Travel Date</label><input type="date" id="profTravelDate"></div>
+              </div>
+
+              <div class="form-section-title">4. Address & Contact</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Home Address Line1</label><input type="text" id="profAddressLine1" placeholder="Street / House"></div>
+                <div class="form-group col-6"><label>Home Address Line2</label><input type="text" id="profAddressLine2"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Address Country</label><input type="text" id="profAddressCountry" placeholder="e.g. Pakistan"></div>
+                <div class="form-group col-6"><label>City</label><input type="text" id="profAddressCity" placeholder="e.g. Karachi"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Postal Code</label><input type="text" id="profPostalCode" placeholder="e.g. 75500"></div>
+              </div>
+
+              <div class="form-section-title">6. Employer / Educational</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Employer / School Name</label><input type="text" id="profEmployerName"></div>
+                <div class="form-group col-6"><label>Employer Contact No</label><input type="text" id="profEmployerPhone"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Employer Address</label><input type="text" id="profEmployerAddress"></div>
+                <div class="form-group col-6"><label>Occupation</label><input type="text" id="profOccupation" placeholder="e.g. Software Engineer"></div>
+              </div>
+
+              <div class="form-section-title">7, 9 & 10. Travel, Fingerprints & Arrival</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Purpose Of Journey</label><input type="text" id="profPurposeOfJourney" placeholder="e.g. Tourism, Work"></div>
+                <div class="form-group col-6"><label>Member State Destination</label><input type="text" id="profDestinationCountry" placeholder="Spain"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Member State First Entry</label><input type="text" id="profFirstEntryCountry" placeholder="Spain"></div>
+                <div class="form-group col-6"><label>Member State Second Destination</label><input type="text" id="profSecondDestination" placeholder="Spain"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Number Of Entries Requested</label><input type="text" id="profEntriesRequested" placeholder="e.g. Single entry, Multiple entries"></div>
+                <div class="form-group col-6"><label>Intended Stay Duration (Days)</label><input type="number" id="profStayDurationDays" placeholder="e.g. 15"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Fingerprint Status</label>
+                  <select id="profFingerprintStatus">
+                    <option value="">-- Select --</option>
+                    <option value="none">No / Not taken</option>
+                    <option value="taken_59_months">Taken in last 59 months</option>
+                    <option value="under_12">Under 12 years old</option>
+                  </select>
+                </div>
+                <div class="form-group col-6"><label>Previous Fingerprint Date</label><input type="date" id="profPreviousFingerprintDate"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Final Dest. Issued By Country</label><input type="text" id="profFinalDestCountry"></div>
+                <div class="form-group col-6"><label>Final Dest. Valid From</label><input type="date" id="profFinalDestFrom"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Final Dest. Valid To</label><input type="date" id="profFinalDestTo"></div>
+                <div class="form-group col-6"><label>Intended Arrival Date</label><input type="date" id="profArrivalDate"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Intended Departure Date</label><input type="date" id="profDepartureDate"></div>
+              </div>
+
+              <div class="form-section-title">11. Hotel / Inviting Org & Contact Person</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Inviting Type</label>
+                  <select id="profInvitingType">
+                    <option value="">-- Select --</option>
+                    <option value="hotel">Hotel(s) / Temporary accommodation</option>
+                    <option value="company">Inviting company / organization</option>
+                    <option value="person">Inviting person(s)</option>
+                  </select>
+                </div>
+                <div class="form-group col-6"><label>Hotel / Inviting Name</label><input type="text" id="profInvitingName"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Hotel / Inviting Country</label><input type="text" id="profInvitingCountry" placeholder="Spain"></div>
+                <div class="form-group col-6"><label>Hotel / Inviting City</label><input type="text" id="profInvitingCity" placeholder="Madrid"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Hotel / Inviting Zip</label><input type="text" id="profInvitingZip"></div>
+                <div class="form-group col-6"><label>Hotel / Inviting Address</label><input type="text" id="profInvitingAddress"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Hotel / Inviting Email</label><input type="email" id="profInvitingEmail"></div>
+                <div class="form-group col-6"><label>Hotel / Inviting Phone</label><input type="text" id="profInvitingPhone"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Hotel / Inviting Fax</label><input type="text" id="profInvitingFax"></div>
+                <div class="form-group col-6"><label>Contact Person Name</label><input type="text" id="profContactPersonName"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Contact Person Surname</label><input type="text" id="profContactPersonSurname"></div>
+                <div class="form-group col-6"><label>Contact Person Country</label><input type="text" id="profContactPersonCountry"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Contact Person City</label><input type="text" id="profContactPersonCity"></div>
+                <div class="form-group col-6"><label>Contact Person Zip</label><input type="text" id="profContactPersonZip"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Contact Person Address</label><input type="text" id="profContactPersonAddress"></div>
+                <div class="form-group col-6"><label>Contact Person Phone</label><input type="text" id="profContactPersonPhone"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Contact Person Email</label><input type="email" id="profContactPersonEmail"></div>
+                <div class="form-group col-6"><label>Contact Person Fax</label><input type="text" id="profContactPersonFax"></div>
+              </div>
+
+              <div class="form-section-title">12, 13 & 14. Cost & EU Family (If Applicable)</div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>Cost Covered By</label><input type="text" id="profCostCoveredBy" placeholder="e.g. By the applicant himself/herself"></div>
+                <div class="form-group col-6"><label>Means Of Support</label><input type="text" id="profMeansOfSupport" placeholder="e.g. Cash, Credit cards"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>EU Family First Name</label><input type="text" id="profEuFamilyFirstName"></div>
+                <div class="form-group col-6"><label>EU Family Surname</label><input type="text" id="profEuFamilySurname"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>EU Family DOB</label><input type="date" id="profEuFamilyDob"></div>
+                <div class="form-group col-6"><label>EU Family Nationality</label><input type="text" id="profEuFamilyNationality"></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group col-6"><label>EU Family Document No</label><input type="text" id="profEuFamilyDocNo"></div>
+                <div class="form-group col-6"><label>EU Family Relationship</label><input type="text" id="profEuFamilyRelationship"></div>
+              </div>
+            </div>
+          </details>
+
+          <div class="form-section-title">Appointment Target Parameters (BLS Spain)</div>
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Location / Centre *</label>
+              <input type="text" id="profCentre" list="blsCentresList" required placeholder="e.g. Islamabad, Karachi, Lahore">
+              <datalist id="blsCentresList">
+                <option value="Islamabad">
+                <option value="Karachi">
+                <option value="Lahore">
+              </datalist>
+            </div>
+            <div class="form-group col-6">
+              <label>Visa Type *</label>
+              <input type="text" id="profCategory" list="blsCategoriesList" required placeholder="e.g. Schengen Visa/short-term">
+              <datalist id="blsCategoriesList">
+                <option value="Schengen Visa/short-term">
+                <option value="National Visa/Long-term Visa">
+              </datalist>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Visa Sub Type *</label>
+              <input type="text" id="profSubCategory" list="blsSubCategoriesList" required placeholder="e.g. tourist visa, work permit visa">
+              <datalist id="blsSubCategoriesList">
+                <option value="tourist visa">
+                <option value="work permit visa">
+                <option value="business visa">
+                <option value="family visit visa">
+                <option value="study visa">
+              </datalist>
+            </div>
+            <div class="form-group col-6">
+              <label>Category (Appointment Type)</label>
+              <select id="profApptType">
+                <option value="Normal">Normal</option>
+                <option value="Premium">Premium</option>
+                <option value="Prime Time">Prime Time</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Target Month / Year (Optional)</label>
+              <input type="month" id="profTargetMonth">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group col-6">
+              <label>Earliest Acceptable Date</label>
+              <input type="date" id="profDateMin">
+            </div>
+            <div class="form-group col-6">
+              <label>Latest Acceptable Date</label>
+              <input type="date" id="profDateMax">
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" id="btnCancelProfile" class="btn btn-outline">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
