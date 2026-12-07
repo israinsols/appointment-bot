@@ -420,11 +420,13 @@
       return dataDate.trim();
     }
 
-    // 2. Kendo Calendar data-value="YYYY/M/D" (0-indexed month) on cell or parent <td>
+    // 2. Kendo Calendar data-value="YYYY/M/D" on cell or parent <td>
     const dataValue = cell.getAttribute('data-value') || cell.closest?.('td')?.getAttribute('data-value');
     if (dataValue && /^\d{4}\/\d{1,2}\/\d{1,2}$/.test(dataValue.trim())) {
-      const [y, mZero, d] = dataValue.trim().split('/').map(Number);
-      return `${y}-${String(mZero + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const [y, m, d] = dataValue.trim().split('/').map(Number);
+      if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      }
     }
 
     // 3. Flatpickr aria-label or Kendo link title (e.g. "Wednesday, December 16, 2026")
@@ -894,7 +896,11 @@
 
     // Case A: BLS "Appointment Slot *" dropdown
     const slotSelect = adapter.findSmartField('appointmentSlotSelect', 'appointmentSlot');
-    if (slotSelect) {
+    const hasSlotLabel = Array.from(document.querySelectorAll('label')).some(label =>
+      adapter.isVisible(label) &&
+      LabelKeywords.appointmentSlot.some(keyword => (label.innerText || '').toLowerCase().includes(keyword))
+    );
+    if (slotSelect || hasSlotLabel) {
       let waited = 0;
       while (waited <= 2500) {
         await waitForLoaderClear();

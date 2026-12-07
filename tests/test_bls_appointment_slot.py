@@ -22,9 +22,7 @@ BLS_APPT_SLOT_HTML = """
 
     <div class="form-group">
       <label for="rand_appt_slot">Appointment Slot *</label>
-      <select id="rand_appt_slot">
-        <option value="">--Select--</option>
-      </select>
+      <div id="slotContainer"></div>
     </div>
 
     <button id="slotSubmitBtn" type="button" onclick="window.__submitted = true">Submit</button>
@@ -40,9 +38,9 @@ BLS_APPT_SLOT_HTML = """
     <table>
       <tbody>
         <tr>
-          <td class="k-state-disabled"><a class="k-link" data-value="2026/11/10">10</a></td>
-          <td><a class="k-link" data-value="2026/11/16" title="Wednesday, December 16, 2026" onclick="pickDate('2026-12-16')">16</a></td>
-          <td><a class="k-link" data-value="2026/11/22" title="Tuesday, December 22, 2026" onclick="pickDate('2026-12-22')">22</a></td>
+          <td class="k-state-disabled"><a class="k-link" data-value="2026/12/10">10</a></td>
+          <td><a class="k-link" data-value="2026/12/16" title="Wednesday, December 16, 2026" onclick="pickDate('2026-12-16')">16</a></td>
+          <td><a class="k-link" data-value="2026/12/22" title="Tuesday, December 22, 2026" onclick="pickDate('2026-12-22')">22</a></td>
         </tr>
       </tbody>
     </table>
@@ -56,13 +54,13 @@ BLS_APPT_SLOT_HTML = """
     function pickDate(dStr) {
       document.getElementById('rand_appt_date').value = dStr;
       // Simulate BLS AJAX delay populating Appointment Slot * dropdown
-      document.getElementById('rand_appt_slot').innerHTML = '<option value="">--Select--</option>';
+      const slotContainer = document.getElementById('slotContainer');
+      slotContainer.innerHTML = '';
       setTimeout(() => {
-        const oldSelect = document.getElementById('rand_appt_slot');
         const newSelect = document.createElement('select');
         newSelect.id = 'rand_appt_slot';
         newSelect.innerHTML = '<option value="">--Select--</option><option value="10:00">10:00 AM - 10:30 AM</option><option value="11:00">11:00 AM - 11:30 AM</option>';
-        oldSelect.replaceWith(newSelect);
+        slotContainer.appendChild(newSelect);
       }, 650);
     }
   </script>
@@ -109,7 +107,7 @@ def test_appointment_date_and_slot_autofill():
 
         res = page.evaluate("""() => ({
             dateVal: document.getElementById('rand_appt_date').value,
-            slotVal: document.getElementById('rand_appt_slot').value,
+            slotVal: document.getElementById('rand_appt_slot')?.value || '',
             submitted: window.__submitted,
             sentTypes: window.__sent.map(m => m.type)
         })""")
@@ -134,7 +132,7 @@ def test_appointment_date_and_slot_autofill():
         }""", profile)
 
         res2 = page.evaluate("""() => ({
-            slotVal: document.getElementById('rand_appt_slot').value,
+            slotVal: document.getElementById('rand_appt_slot')?.value || '',
             submitted: window.__submitted
         })""")
 
