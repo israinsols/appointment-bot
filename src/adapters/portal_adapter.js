@@ -8,7 +8,7 @@
 
 export const DefaultSelectors = {
   // BLS Loader / Overlays
-  loadingOverlay: '#global-overlay, #global-loader, .k-loading-mask, .preloader, .spinner-overlay',
+  loadingOverlay: '#global-overlay, #global-loader, .k-loading-mask, .k-loading-image, .preloader, .spinner-overlay, .spinner-border, .spinner-grow, .loading-spinner, .loader-overlay, .loading-overlay, [aria-busy="true"]',
 
   // Filters / Pre-selection
   centreSelect: 'select[name*="centre" i], select[name*="center" i], select[name*="location" i], #centreId, #Location, #centre',

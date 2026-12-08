@@ -25,7 +25,8 @@ BLS_APPT_SLOT_HTML = """
       <div id="slotContainer"></div>
     </div>
 
-    <button id="slotSubmitBtn" type="button" onclick="window.__submitted = true">Submit</button>
+    <button id="slotSubmitBtn" type="button" onclick="window.__submitted = !window.__slotLoading">Submit</button>
+    <div id="slotLoader" class="spinner-border" style="display: none; width: 24px; height: 24px;"></div>
   </form>
 
   <!-- Hidden Kendo Calendar Popup until trigger clicked -->
@@ -48,6 +49,7 @@ BLS_APPT_SLOT_HTML = """
 
   <script>
     window.__submitted = false;
+    window.__slotLoading = false;
     function openCal() {
       document.getElementById('kendoCalPopup').style.display = 'block';
     }
@@ -60,6 +62,14 @@ BLS_APPT_SLOT_HTML = """
         const newSelect = document.createElement('select');
         newSelect.id = 'rand_appt_slot';
         newSelect.innerHTML = '<option value="">--Select--</option><option value="10:00">10:00 AM - 10:30 AM</option><option value="11:00">11:00 AM - 11:30 AM</option>';
+        newSelect.addEventListener('change', () => {
+          window.__slotLoading = true;
+          document.getElementById('slotLoader').style.display = 'block';
+          setTimeout(() => {
+            window.__slotLoading = false;
+            document.getElementById('slotLoader').style.display = 'none';
+          }, 400);
+        });
         slotContainer.appendChild(newSelect);
       }, 3200);
     }

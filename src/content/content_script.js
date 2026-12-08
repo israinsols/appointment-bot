@@ -69,7 +69,7 @@
   };
 
   const Selectors = {
-    loadingOverlay: '#global-overlay, #global-loader, .k-loading-mask, .preloader, .spinner-overlay',
+    loadingOverlay: '#global-overlay, #global-loader, .k-loading-mask, .k-loading-image, .preloader, .spinner-overlay, .spinner-border, .spinner-grow, .loading-spinner, .loader-overlay, .loading-overlay, [aria-busy="true"]',
 
     centreSelect: 'select[name*="centre" i], select[name*="center" i], select[name*="location" i], #centreId, #Location, #centre',
     categorySelect: 'select[name*="visa_type" i], select[name*="visatype" i], #VisaType, #category',
@@ -774,9 +774,11 @@
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
       const loader = adapter.find('loadingOverlay');
-      if (!loader || !adapter.isVisible(loader)) break;
+      if (!loader || !adapter.isVisible(loader)) return true;
       await new Promise(r => setTimeout(r, 250));
     }
+    const loader = adapter.find('loadingOverlay');
+    return !loader || !adapter.isVisible(loader);
   }
 
   async function executeAvailabilityCheck(profile, settings) {
@@ -946,6 +948,16 @@
               if (currentSlotSelect !== selectEl || currentSlotSelect.closest?.('.k-dropdown, .k-dropdownlist, .choices')) {
                 await adapter.selectDropdownValue(currentSlotSelect, tVal);
               }
+
+              await new Promise(r => setTimeout(r, 150));
+              if (!(await waitForLoaderClear(10000))) return null;
+
+              const verifiedSlotField = adapter.findSmartField('appointmentSlotSelect', 'appointmentSlot');
+              const verifiedSelect = verifiedSlotField && (verifiedSlotField.options
+                ? verifiedSlotField
+                : (verifiedSlotField.querySelector && verifiedSlotField.querySelector('select')));
+              if (!verifiedSelect || verifiedSelect.value !== opt.value) continue;
+
               return tVal;
             }
           }
