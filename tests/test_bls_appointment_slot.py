@@ -61,7 +61,7 @@ BLS_APPT_SLOT_HTML = """
         newSelect.id = 'rand_appt_slot';
         newSelect.innerHTML = '<option value="">--Select--</option><option value="10:00">10:00 AM - 10:30 AM</option><option value="11:00">11:00 AM - 11:30 AM</option>';
         slotContainer.appendChild(newSelect);
-      }, 650);
+      }, 3200);
     }
   </script>
 </body>
@@ -102,7 +102,7 @@ def test_appointment_date_and_slot_autofill():
             for (const fn of window.__listeners) {
                 fn({ action: 'AUTOFILL_CURRENT_FORM', profile }, {}, () => {});
             }
-            await new Promise(r => setTimeout(r, 1500));
+            await new Promise(r => setTimeout(r, 4500));
         }""", profile)
 
         res = page.evaluate("""() => ({
@@ -128,7 +128,7 @@ def test_appointment_date_and_slot_autofill():
                     excludedSlots: [{ date: '2026-12-16', time: '10:00 AM - 10:30 AM' }]
                 }, {}, () => {});
             }
-            await new Promise(r => setTimeout(r, 1500));
+            await new Promise(r => setTimeout(r, 4500));
         }""", profile)
 
         res2 = page.evaluate("""() => ({

@@ -770,13 +770,12 @@
     return false;
   });
 
-  async function waitForLoaderClear() {
-    let waited = 0;
-    while (waited < 5000) {
+  async function waitForLoaderClear(timeoutMs = 5000) {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
       const loader = adapter.find('loadingOverlay');
       if (!loader || !adapter.isVisible(loader)) break;
       await new Promise(r => setTimeout(r, 250));
-      waited += 250;
     }
   }
 
@@ -920,9 +919,9 @@
       LabelKeywords.appointmentSlot.some(keyword => (label.innerText || '').toLowerCase().includes(keyword))
     );
     if (slotSelect || hasSlotLabel) {
-      let waited = 0;
-      while (waited <= 2500) {
-        await waitForLoaderClear();
+      const deadline = Date.now() + 15000;
+      while (Date.now() < deadline) {
+        await waitForLoaderClear(250);
 
         // Check Kendo / Choices / Native options
         const currentSlotSelect = adapter.findSmartField('appointmentSlotSelect', 'appointmentSlot');
@@ -952,7 +951,6 @@
           }
         }
         await new Promise(r => setTimeout(r, 250));
-        waited += 250;
       }
       return null;
     }
