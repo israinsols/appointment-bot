@@ -38,9 +38,9 @@ BLS_APPT_SLOT_HTML = """
     <table>
       <tbody>
         <tr>
-          <td class="k-state-disabled"><a class="k-link" data-value="2026/12/10">10</a></td>
-          <td><a class="k-link" data-value="2026/12/16" title="Wednesday, December 16, 2026" onclick="pickDate('2026-12-16')">16</a></td>
-          <td><a class="k-link" data-value="2026/12/22" title="Tuesday, December 22, 2026" onclick="pickDate('2026-12-22')">22</a></td>
+          <td class="k-state-disabled"><a class="k-link" data-value="2026/11/10">10</a></td>
+          <td><a class="k-link" data-value="2026/11/16" title="Wednesday, December 16, 2026" onclick="pickDate('2026-12-16')">16</a></td>
+          <td><a class="k-link" data-value="2026/11/22" title="Tuesday, December 22, 2026" onclick="pickDate('2026-12-22')">22</a></td>
         </tr>
       </tbody>
     </table>

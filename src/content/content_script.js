@@ -431,12 +431,12 @@
       return dataDate.trim();
     }
 
-    // 2. Kendo Calendar data-value="YYYY/M/D" on cell or parent <td>
+    // 2. Kendo Calendar data-value="YYYY/M/D" (0-indexed month)
     const dataValue = cell.getAttribute('data-value') || cell.closest?.('td')?.getAttribute('data-value');
     if (dataValue && /^\d{4}\/\d{1,2}\/\d{1,2}$/.test(dataValue.trim())) {
-      const [y, m, d] = dataValue.trim().split('/').map(Number);
-      if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-        return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const [y, monthZero, d] = dataValue.trim().split('/').map(Number);
+      if (monthZero >= 0 && monthZero <= 11 && d >= 1 && d <= 31) {
+        return `${y}-${String(monthZero + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       }
     }
 
