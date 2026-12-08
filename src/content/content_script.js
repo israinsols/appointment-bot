@@ -883,14 +883,20 @@
 
     const wrap = dateEl.closest('.k-datepicker, .k-picker-wrap, .input-group, .form-group, .mb-3, .col, [class*="col-"]') || dateEl.parentElement;
     const triggerBtn = wrap && wrap.querySelector('.k-select, .k-input-button, button, [role="button"], .input-group-text, .k-i-calendar');
-    if (triggerBtn && adapter.isVisible(triggerBtn)) {
+    const hasTriggerBtn = !!(triggerBtn && adapter.isVisible(triggerBtn));
+    if (hasTriggerBtn) {
       triggerBtn.click();
     } else {
       dateEl.focus();
       dateEl.click();
     }
-    await new Promise(r => setTimeout(r, 500));
-    return true;
+    const deadline = Date.now() + (hasTriggerBtn ? 1000 : 500);
+    while (Date.now() < deadline) {
+      const calendar = adapter.find('calendarContainer', true);
+      if (calendar && adapter.isVisible(calendar)) return true;
+      await new Promise(r => setTimeout(r, 50));
+    }
+    return false;
   }
 
   function getTrulyAvailableDateCells() {
@@ -1079,10 +1085,17 @@
     }
 
     let foundSlot = null;
+    const hasSlotDropdown = !!adapter.findSmartField('appointmentSlotSelect', 'appointmentSlot') ||
+      Array.from(document.querySelectorAll('label')).some(label =>
+        adapter.isVisible(label) &&
+        LabelKeywords.appointmentSlot.some(keyword => (label.innerText || '').toLowerCase().includes(keyword))
+      );
 
     for (const entry of eligibleDateEntries) {
       entry.cell.click();
-      await new Promise(r => setTimeout(r, 500));
+      if (!hasSlotDropdown) {
+        await new Promise(r => setTimeout(r, 500));
+      }
 
       // Also sync Appointment Date input directly if Kendo DatePicker didn't populate on mock/custom click
       const apptDateInput = adapter.findSmartField('appointmentDateInput', 'appointmentDate');
