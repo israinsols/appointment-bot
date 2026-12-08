@@ -146,5 +146,79 @@ def test_appointment_date_and_slot_autofill():
     print("BLS APPOINTMENT DATE & SLOT SCREEN TEST PASSED!")
     print("==================================================")
 
+
+def test_availability_check_does_not_reselect_unchanged_filters():
+    html = """
+    <form>
+      <div class="form-group">
+        <label for="centre">Location</label>
+        <select id="centre"><option selected>Islamabad</option></select>
+      </div>
+      <div class="form-group">
+        <label for="category">Visa Type</label>
+        <select id="category"><option selected>National Visa/Long-term Visa</option></select>
+      </div>
+      <div class="form-group">
+        <label for="subCategory">Visa Sub Type</label>
+        <select id="subCategory"><option selected>work permit visa</option></select>
+      </div>
+      <div class="form-group">
+        <label for="AppointmentType">Appointment Type</label>
+        <select id="AppointmentType"><option selected>Normal</option></select>
+      </div>
+      <div class="form-group">
+        <label for="AppointmentDate">Appointment Date</label>
+        <input id="AppointmentDate" type="text">
+      </div>
+    </form>
+    """
+
+    with open("src/content/content_script.js", "r", encoding="utf-8") as f:
+        cs_src = f.read()
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.set_content(html)
+        page.evaluate("""() => {
+            window.__listeners = [];
+            window.__sent = [];
+            window.__filterChanges = 0;
+            document.querySelectorAll('select').forEach(el =>
+                el.addEventListener('change', () => window.__filterChanges++)
+            );
+            window.chrome = {
+                runtime: {
+                    id: 'test-ext',
+                    onMessage: { addListener: fn => window.__listeners.push(fn) },
+                    sendMessage: msg => { window.__sent.push(msg); return Promise.resolve(); }
+                }
+            };
+        }""")
+        page.evaluate(cs_src)
+        page.evaluate("""async () => {
+            for (const fn of window.__listeners) {
+                fn({
+                    action: 'CHECK_AVAILABILITY',
+                    profile: {
+                        centre: 'Islamabad',
+                        category: 'National Visa/Long-term Visa',
+                        subCategory: 'work permit visa',
+                        apptType: 'Normal'
+                    }
+                }, {}, () => {});
+            }
+            await new Promise(resolve => setTimeout(resolve, 700));
+        }""")
+
+        result = page.evaluate("""() => ({
+            filterChanges: window.__filterChanges,
+            sentTypes: window.__sent.map(message => message.type)
+        })""")
+        assert result["filterChanges"] == 0, "Unchanged Islamabad filters should not be reselected"
+        assert "NO_SLOTS" in result["sentTypes"], "Availability check should complete normally"
+        browser.close()
+
+
 if __name__ == "__main__":
     test_appointment_date_and_slot_autofill()

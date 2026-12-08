@@ -359,11 +359,13 @@
     }
 
     async selectDropdownValue(el, value) {
-      if (!el || !value) return;
+      if (!el || !value) return false;
 
       // Support Choices.js (used on appointment.thespainvisa.com)
       const choicesWrap = el.classList?.contains('choices') ? el : el.closest?.('.choices');
       if (choicesWrap) {
+        const selectedChoice = choicesWrap.querySelector('.choices__item--selectable');
+        if (selectedChoice && this.matchesOptionText(selectedChoice.innerText, value)) return false;
         const inner = choicesWrap.querySelector('.choices__inner');
         if (inner) inner.click();
         await new Promise(r => setTimeout(r, 150));
@@ -371,7 +373,7 @@
         const choice = this.findBestOption(items, i => i.innerText, value);
         if (choice) {
           choice.click();
-          return;
+          return true;
         }
       }
 
@@ -380,6 +382,8 @@
         ? el
         : el.closest?.('.k-dropdown, .k-dropdownlist');
       if (kendoWrap) {
+        const selectedText = kendoWrap.querySelector('.k-input-value-text, .k-input-inner, .k-input');
+        if (selectedText && this.matchesOptionText(selectedText.innerText, value)) return false;
         kendoWrap.click();
         await new Promise(r => setTimeout(r, 200));
         const popups = Array.from(document.querySelectorAll('.k-animation-container .k-item, .k-list-container .k-item, .k-list-item'));
@@ -387,7 +391,7 @@
         const item = this.findBestOption(visibleItems, i => i.innerText, value);
         if (item) {
           item.click();
-          return;
+          return true;
         }
       }
 
@@ -398,6 +402,11 @@
         const match = this.findBestOption(options, o => o.text, value) ||
                       this.findBestOption(options, o => o.value, value);
         if (match) {
+          const current = options[selectEl.selectedIndex];
+          if (current && (
+            this.matchesOptionText(current.text, value) ||
+            this.matchesOptionText(current.value, value)
+          )) return false;
           selectEl.value = match.value;
           selectEl.selectedIndex = options.indexOf(match);
           selectEl.dispatchEvent(new Event('input', { bubbles: true }));
@@ -405,8 +414,10 @@
           selectEl.style.backgroundColor = '#ecfdf5';
           selectEl.style.color = '#0f172a';
           selectEl.style.border = '1.5px solid #10b981';
+          return true;
         }
       }
+      return false;
     }
   }
 
@@ -790,36 +801,44 @@
     const centreEl = adapter.findSmartField('centreSelect', 'centre');
     if (centreEl && profile.centre) {
       hadPreFilters = true;
-      await adapter.selectDropdownValue(centreEl, profile.centre);
-      await new Promise(r => setTimeout(r, 450));
-      await waitForLoaderClear();
+      const changed = await adapter.selectDropdownValue(centreEl, profile.centre);
+      if (changed) {
+        await new Promise(r => setTimeout(r, 450));
+        await waitForLoaderClear();
+      }
     }
 
     // Step 2: Visa Type (e.g. Schengen Visa/short-term or National Visa/Long-term Visa)
     const catEl = adapter.findSmartField('categorySelect', 'category');
     if (catEl && profile.category) {
       hadPreFilters = true;
-      await adapter.selectDropdownValue(catEl, profile.category);
-      await new Promise(r => setTimeout(r, 450));
-      await waitForLoaderClear();
+      const changed = await adapter.selectDropdownValue(catEl, profile.category);
+      if (changed) {
+        await new Promise(r => setTimeout(r, 450));
+        await waitForLoaderClear();
+      }
     }
 
     // Step 3: Visa Sub Type (e.g. tourist visa or work permit visa)
     const subCatEl = adapter.findSmartField('subCategorySelect', 'subCategory');
     if (subCatEl && profile.subCategory) {
       hadPreFilters = true;
-      await adapter.selectDropdownValue(subCatEl, profile.subCategory);
-      await new Promise(r => setTimeout(r, 450));
-      await waitForLoaderClear();
+      const changed = await adapter.selectDropdownValue(subCatEl, profile.subCategory);
+      if (changed) {
+        await new Promise(r => setTimeout(r, 450));
+        await waitForLoaderClear();
+      }
     }
 
     // Step 4: Category / Appointment Type (Normal / Premium / Prime Time)
     const apptEl = adapter.findSmartField('apptTypeSelect', 'apptType');
     if (apptEl && profile.apptType) {
       hadPreFilters = true;
-      await adapter.selectDropdownValue(apptEl, profile.apptType);
-      await new Promise(r => setTimeout(r, 350));
-      await waitForLoaderClear();
+      const changed = await adapter.selectDropdownValue(apptEl, profile.apptType);
+      if (changed) {
+        await new Promise(r => setTimeout(r, 350));
+        await waitForLoaderClear();
+      }
     }
 
     const apptDateAlreadyVisible = !!adapter.findSmartField('appointmentDateInput', 'appointmentDate');
